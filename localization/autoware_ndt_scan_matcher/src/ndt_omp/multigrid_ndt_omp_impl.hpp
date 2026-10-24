@@ -247,6 +247,15 @@ void MultiGridNormalDistributionsTransform<PointSource, PointTarget>::computeTra
 
   Eigen::Matrix<double, 6, 6> hessian;
 
+  // The bound on the step length. Without line search every step is clamped to it, so where
+  // the Newton step is longer than the bound on both sides of the optimum (a flat or
+  // non-smooth score), the solution jumps between two points the bound apart until
+  // max_iterations: a converged pose reported with an iteration-limit and an oscillation
+  // warning. Halving the bound each time the step reverses settles such a cycle in a few
+  // iterations and leaves every other path as before.
+  double step_max = params_.step_size;
+  Eigen::Matrix<double, 6, 1> previous_step_dir = Eigen::Matrix<double, 6, 1>::Zero();
+
   double score = 0;
 
   if (regularization_pose_) {
@@ -285,8 +294,14 @@ void MultiGridNormalDistributionsTransform<PointSource, PointTarget>::computeTra
 
     delta_p.normalize();
     delta_p_norm = computeStepLengthMT(
-      p, delta_p, delta_p_norm, params_.step_size, params_.trans_epsilon / 2.0, score,
-      score_gradient, hessian, output);
+      p, delta_p, delta_p_norm, step_max, params_.trans_epsilon / 2.0, score, score_gradient,
+      hessian, output);
+    // delta_p is the direction taken (computeStepLengthMT may have reversed it); the same
+    // threshold as NDTScanMatcher::count_oscillation
+    if (delta_p.dot(previous_step_dir) < -0.9) {
+      step_max /= 2.0;
+    }
+    previous_step_dir = delta_p;
     delta_p *= delta_p_norm;
 
     transformation_ =
