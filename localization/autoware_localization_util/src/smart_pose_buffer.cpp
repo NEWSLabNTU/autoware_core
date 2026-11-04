@@ -110,8 +110,14 @@ void SmartPoseBuffer::push_back(const PoseWithCovarianceStamped::ConstSharedPtr 
 void SmartPoseBuffer::pop_old(const rclcpp::Time & target_ros_time)
 {
   std::lock_guard<std::mutex> lock(mutex_);
-  while (!pose_buffer_.empty()) {
-    if (rclcpp::Time(pose_buffer_.front()->header.stamp) >= target_ros_time) {
+  // Keep the newest pose older than target_ros_time as well: the next interpolation then still has
+  // two poses when the pose for its own time arrives after the scan. With the pose source at the
+  // scan's rate (a simulator's 20 Hz clock drives both the EKF timer and the lidar) dropping every
+  // older pose left exactly two per scan, and one late pose made the scan fail to interpolate
+  // ("pose_buffer_.size() < 2"), a scan_matching_status WARN that the diagnostic graph turns into
+  // an MRM.
+  while (pose_buffer_.size() > 1) {
+    if (rclcpp::Time(pose_buffer_[1]->header.stamp) >= target_ros_time) {
       break;
     }
     pose_buffer_.pop_front();

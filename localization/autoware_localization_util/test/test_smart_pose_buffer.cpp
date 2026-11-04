@@ -206,9 +206,9 @@ TEST(TestSmartPoseBuffer, buffer_operations)  // NOLINT
   smart_pose_buffer.pop_old(pop_time);
 
   builtin_interfaces::msg::Time target_time;
-  target_time.sec = 1;
+  target_time.sec = 0;
   auto result1 = smart_pose_buffer.interpolate(target_time);
-  EXPECT_FALSE(result1.has_value());  // Should fail because we popped too much
+  EXPECT_FALSE(result1.has_value());  // Should fail because we popped too much (only 1 is kept)
 
   target_time.sec = 3;
   auto result2 = smart_pose_buffer.interpolate(target_time);
@@ -301,4 +301,30 @@ int main(int argc, char ** argv)
   int result = RUN_ALL_TESTS();
   rclcpp::shutdown();
   return result;
+}
+
+TEST(TestSmartPoseBuffer, pose_for_the_scan_arrives_late)  // NOLINT
+{
+  // The pose source runs at the scan's rate (a simulator's 20 Hz clock): one pose per scan. The
+  // pose for the scan at 10.10 s arrives after the scan; the scan still interpolates, from the
+  // poses kept from before.
+  rclcpp::Logger logger = rclcpp::get_logger("test_logger");
+  SmartPoseBuffer smart_pose_buffer(logger, 1.0, 10.0);
+  for (const uint32_t ns : {0u, 50000000u}) {
+    auto pose = std::make_shared<PoseWithCovarianceStamped>();
+    pose->header.stamp.sec = 10;
+    pose->header.stamp.nanosec = ns;
+    pose->pose.pose.position.x = 1.0 + ns * 1e-9;
+    pose->pose.pose.orientation.w = 1.0;
+    smart_pose_buffer.push_back(pose);
+  }
+  builtin_interfaces::msg::Time scan;
+  scan.sec = 10;
+  scan.nanosec = 50000000u;
+  EXPECT_TRUE(smart_pose_buffer.interpolate(scan).has_value());
+  smart_pose_buffer.pop_old(scan);
+  scan.nanosec = 100000000u;  // the next scan, before its pose
+  const auto result = smart_pose_buffer.interpolate(scan);
+  ASSERT_TRUE(result.has_value());
+  EXPECT_DOUBLE_EQ(result->interpolated_pose.pose.pose.position.x, 1.05);
 }
