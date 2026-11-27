@@ -330,8 +330,8 @@ TEST(TreeStructuredParzenEstimatorTest, ConstructorAcceptsFiveOrSixAndRefusesThe
 {
   const auto make = [](const size_t mean_size, const size_t stddev_size) {
     return TreeStructuredParzenEstimator(
-      TreeStructuredParzenEstimator::Direction::MAXIMIZE, 10,
-      std::vector<double>(mean_size, 0.0), std::vector<double>(stddev_size, 1.0));
+      TreeStructuredParzenEstimator::Direction::MAXIMIZE, 10, std::vector<double>(mean_size, 0.0),
+      std::vector<double>(stddev_size, 1.0));
   };
   EXPECT_NO_THROW(make(5, 5));
   EXPECT_NO_THROW(make(6, 6));

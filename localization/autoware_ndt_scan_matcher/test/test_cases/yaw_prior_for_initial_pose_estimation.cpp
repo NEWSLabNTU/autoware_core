@@ -90,8 +90,7 @@ TEST_F(TestNDTYawPrior, yaw_prior_for_initial_pose_estimation)  // NOLINT
     }
     geometry_msgs::msg::PoseWithCovarianceStamped guess = make_pose(100.0, 100.0);
     guess.pose.covariance[35] = yaw_variance;
-    const geometry_msgs::msg::Pose result =
-      initialpose_client_->send_initialpose(guess).pose.pose;
+    const geometry_msgs::msg::Pose result = initialpose_client_->send_initialpose(guess).pose.pose;
     std::this_thread::sleep_for(std::chrono::seconds(1));  // the last markers' delivery
     const std::lock_guard<std::mutex> lock(mutex);
     return std::make_pair(result, initial_yaws);
