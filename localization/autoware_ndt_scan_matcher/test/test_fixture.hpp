@@ -56,6 +56,7 @@ protected:
       }
     }
     node_options.parameter_overrides().emplace_back("initial_pose_estimation.particles_num", 100);
+    add_parameter_overrides(node_options);
     node_ = std::make_shared<autoware::ndt_scan_matcher::NDTScanMatcher>(node_options);
     rcl_yaml_node_struct_fini(params_st);
 
@@ -81,6 +82,9 @@ protected:
     trigger_node_client_ = std::make_shared<StubTriggerNodeClient>();
     sensor_pcd_publisher_ = std::make_shared<StubSensorPcdPublisher>();
   }
+
+  // A test case's own parameters, on top of the package's yaml
+  virtual void add_parameter_overrides(rclcpp::NodeOptions & /*node_options*/) {}
 
   std::shared_ptr<autoware::ndt_scan_matcher::NDTScanMatcher> node_;
   std::shared_ptr<tf2_ros::StaticTransformBroadcaster> tf_broadcaster_;
