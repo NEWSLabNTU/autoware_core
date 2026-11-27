@@ -57,6 +57,9 @@ public:
   };
 
   TreeStructuredParzenEstimator() = delete;
+  // sample_mean and sample_stddev: (x, y, z, roll, pitch) and yaw drawn uniformly over the
+  // circle, or (x, y, z, roll, pitch, yaw) and yaw drawn from N(sample_mean[ANGLE_Z],
+  // sample_stddev[ANGLE_Z]), a prior on yaw for a guess whose heading is known
   TreeStructuredParzenEstimator(
     const Direction direction, const int64_t n_startup_trials, std::vector<double> sample_mean,
     std::vector<double> sample_stddev);
@@ -80,6 +83,7 @@ private:
   const int64_t input_dimension_;
   const std::vector<double> sample_mean_;
   const std::vector<double> sample_stddev_;
+  const bool yaw_prior_;
   Input base_stddev_;
 };
 }  // namespace autoware::localization_util

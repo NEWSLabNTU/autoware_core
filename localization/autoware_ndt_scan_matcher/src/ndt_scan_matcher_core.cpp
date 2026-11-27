@@ -1091,15 +1091,21 @@ std::tuple<geometry_msgs::msg::PoseWithCovarianceStamped, double> NDTScanMatcher
   const double stddev_roll = std::sqrt(covariance(3, 3));
   const double stddev_pitch = std::sqrt(covariance(4, 4));
 
-  // Since only yaw is uniformly sampled, we define the mean and standard deviation for the others.
-  const std::vector<double> sample_mean{
+  // Yaw is sampled uniformly over the circle, so we define the mean and standard deviation for
+  // the others; unless the guess's yaw variance is below yaw_prior_variance_threshold, when its
+  // yaw is known well enough to sample around it.
+  std::vector<double> sample_mean{
     initial_pose_with_cov.pose.pose.position.x,  // trans_x
     initial_pose_with_cov.pose.pose.position.y,  // trans_y
     initial_pose_with_cov.pose.pose.position.z,  // trans_z
     base_rpy.x,                                  // angle_x
     base_rpy.y                                   // angle_y
   };
-  const std::vector<double> sample_stddev{stddev_x, stddev_y, stddev_z, stddev_roll, stddev_pitch};
+  std::vector<double> sample_stddev{stddev_x, stddev_y, stddev_z, stddev_roll, stddev_pitch};
+  if (covariance(5, 5) < param_.initial_pose_estimation.yaw_prior_variance_threshold) {
+    sample_mean.push_back(base_rpy.z);                     // angle_z
+    sample_stddev.push_back(std::sqrt(covariance(5, 5)));  // angle_z
+  }
 
   // Optimizing (x, y, z, roll, pitch, yaw) 6 dimensions.
   TreeStructuredParzenEstimator tpe(

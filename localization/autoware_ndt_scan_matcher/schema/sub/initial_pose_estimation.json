@@ -16,9 +16,15 @@
           "description": "The number of initial random trials in the TPE (Tree-Structured Parzen Estimator). This value should be equal to or less than 'initial_estimate_particles_num' and more than 0. If it is equal to 'initial_estimate_particles_num', the search will be the same as a full random search.",
           "default": 100,
           "minimum": 1
+        },
+        "yaw_prior_variance_threshold": {
+          "type": "number",
+          "description": "When the initial pose's yaw variance is below this [rad^2], the particles' yaw is drawn from a normal distribution around the initial pose's yaw, with its standard deviation, instead of uniformly over the circle. 0.0 keeps the uniform draw always.",
+          "default": 0.0,
+          "minimum": 0.0
         }
       },
-      "required": ["particles_num", "n_startup_trials"],
+      "required": ["particles_num", "n_startup_trials", "yaw_prior_variance_threshold"],
       "additionalProperties": false
     }
   }

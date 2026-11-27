@@ -61,6 +61,7 @@ struct HyperParameters
   {
     int64_t particles_num{};
     int64_t n_startup_trials{};
+    double yaw_prior_variance_threshold{};
   } initial_pose_estimation{};
 
   struct Validation
@@ -130,6 +131,8 @@ public:
       node->declare_parameter<int64_t>("initial_pose_estimation.particles_num");
     initial_pose_estimation.n_startup_trials =
       node->declare_parameter<int64_t>("initial_pose_estimation.n_startup_trials");
+    initial_pose_estimation.yaw_prior_variance_threshold =
+      node->declare_parameter<double>("initial_pose_estimation.yaw_prior_variance_threshold");
 
     validation.initial_pose_timeout_sec =
       node->declare_parameter<double>("validation.initial_pose_timeout_sec");
