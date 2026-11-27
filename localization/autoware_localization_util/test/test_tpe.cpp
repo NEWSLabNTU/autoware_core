@@ -20,7 +20,9 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <numeric>
 #include <string>
+#include <utility>
 #include <vector>
 
 using TreeStructuredParzenEstimator = autoware::localization_util::TreeStructuredParzenEstimator;
@@ -250,4 +252,91 @@ TEST(TreeStructuredParzenEstimatorTest, AngleWrappingHandling)
     auto input = estimator.get_next_input();
     EXPECT_EQ(input.size(), 6);
   });
+}
+
+// A yaw prior: with a sixth mean and stddev, yaw is drawn from N(mean, stddev) instead of
+// uniformly over the circle, in the startup trials and in the EI candidates alike.
+namespace
+{
+std::vector<double> draw_yaws(TreeStructuredParzenEstimator & estimator, const int64_t n)
+{
+  std::vector<double> yaws;
+  for (int64_t i = 0; i < n; i++) {
+    yaws.push_back(estimator.get_next_input()[TreeStructuredParzenEstimator::ANGLE_Z]);
+  }
+  return yaws;
+}
+
+std::pair<double, double> mean_and_stddev(const std::vector<double> & v)
+{
+  const double mean = std::accumulate(v.begin(), v.end(), 0.0) / static_cast<double>(v.size());
+  double sq = 0.0;
+  for (const double x : v) {
+    sq += (x - mean) * (x - mean);
+  }
+  return {mean, std::sqrt(sq / static_cast<double>(v.size() - 1))};
+}
+}  // namespace
+
+TEST(TreeStructuredParzenEstimatorTest, YawPriorDrawsTheStartupTrialsFromANormal)
+{
+  constexpr double yaw = 0.7;
+  constexpr double sigma = 0.0105;
+  constexpr int64_t n = 10000;
+  const std::vector<double> sample_mean{0.0, 0.0, 0.0, 0.0, 0.0, yaw};
+  const std::vector<double> sample_stddev{1.0, 1.0, 0.1, 0.1, 0.1, sigma};
+  TreeStructuredParzenEstimator estimator(
+    TreeStructuredParzenEstimator::Direction::MAXIMIZE, n + 1, sample_mean, sample_stddev);
+  const std::vector<double> yaws = draw_yaws(estimator, n);
+  const auto [mean, stddev] = mean_and_stddev(yaws);
+  EXPECT_NEAR(mean, yaw, 3.0 * sigma / std::sqrt(static_cast<double>(n)));
+  EXPECT_NEAR(stddev, sigma, 0.03 * sigma);
+  for (const double y : yaws) {
+    ASSERT_LE(std::abs(y - yaw), 6.0 * sigma);
+  }
+}
+
+TEST(TreeStructuredParzenEstimatorTest, YawPriorHoldsForTheEICandidates)
+{
+  constexpr double yaw = -2.0;
+  constexpr double sigma = 0.0105;
+  const std::vector<double> sample_mean{0.0, 0.0, 0.0, 0.0, 0.0, yaw};
+  const std::vector<double> sample_stddev{1.0, 1.0, 0.1, 0.1, 0.1, sigma};
+  TreeStructuredParzenEstimator estimator(
+    TreeStructuredParzenEstimator::Direction::MAXIMIZE, 10, sample_mean, sample_stddev);
+  for (int64_t i = 0; i < 20; i++) {
+    TreeStructuredParzenEstimator::Input input = estimator.get_next_input();
+    estimator.add_trial({input, -std::abs(input[0]) - std::abs(input[1])});
+  }
+  for (const double y : draw_yaws(estimator, 200)) {
+    ASSERT_LE(std::abs(y - yaw), 6.0 * sigma);
+  }
+}
+
+TEST(TreeStructuredParzenEstimatorTest, WithoutAYawPriorYawIsUniformOverTheCircle)
+{
+  constexpr int64_t n = 10000;
+  const std::vector<double> sample_mean(5, 0.0);
+  const std::vector<double> sample_stddev{1.0, 1.0, 0.1, 0.1, 0.1};
+  TreeStructuredParzenEstimator estimator(
+    TreeStructuredParzenEstimator::Direction::MAXIMIZE, n + 1, sample_mean, sample_stddev);
+  const std::vector<double> yaws = draw_yaws(estimator, n);
+  EXPECT_LT(*std::min_element(yaws.begin(), yaws.end()), -3.0);
+  EXPECT_GT(*std::max_element(yaws.begin(), yaws.end()), 3.0);
+  EXPECT_NEAR(mean_and_stddev(yaws).second, M_PI / std::sqrt(3.0), 0.03 * M_PI / std::sqrt(3.0));
+}
+
+TEST(TreeStructuredParzenEstimatorTest, ConstructorAcceptsFiveOrSixAndRefusesTheRest)
+{
+  const auto make = [](const size_t mean_size, const size_t stddev_size) {
+    return TreeStructuredParzenEstimator(
+      TreeStructuredParzenEstimator::Direction::MAXIMIZE, 10,
+      std::vector<double>(mean_size, 0.0), std::vector<double>(stddev_size, 1.0));
+  };
+  EXPECT_NO_THROW(make(5, 5));
+  EXPECT_NO_THROW(make(6, 6));
+  EXPECT_THROW(make(4, 4), std::runtime_error);
+  EXPECT_THROW(make(7, 7), std::runtime_error);
+  EXPECT_THROW(make(5, 6), std::runtime_error);
+  EXPECT_THROW(make(6, 5), std::runtime_error);
 }
