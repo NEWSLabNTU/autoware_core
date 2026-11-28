@@ -62,6 +62,42 @@ TEST(TestNDTStockParamFile, starts_without_the_yaw_prior_threshold) // NOLINT
   EXPECT_DOUBLE_EQ(node->get_parameter(key).as_double(), 0.0);
 }
 
+// The same for initial_pose_estimation.nvtl_tie_break_tolerance (scensim issue
+// 195): a stock file without it starts with the tie-break off (0.0: the best
+// NVTL wins, as upstream).
+TEST(TestNDTStockParamFile, starts_without_the_nvtl_tie_break_tolerance) // NOLINT
+{
+  const std::string key = "initial_pose_estimation.nvtl_tie_break_tolerance";
+  const std::string yaml_path = ament_index_cpp::get_package_share_directory(
+                                    "autoware_ndt_scan_matcher") +
+                                "/config/ndt_scan_matcher.param.yaml";
+  rcl_params_t *params_st =
+      rcl_yaml_node_struct_init(rcl_get_default_allocator());
+  ASSERT_TRUE(rcl_parse_yaml_file(yaml_path.c_str(), params_st));
+  const rclcpp::ParameterMap param_map =
+      rclcpp::parameter_map_from(params_st, "");
+  rcl_yaml_node_struct_fini(params_st);
+
+  rclcpp::NodeOptions node_options;
+  bool had_key = false;
+  for (const auto &param_pair : param_map) {
+    for (const auto &param : param_pair.second) {
+      if (param.get_name() == key) {
+        had_key = true;
+        continue;
+      }
+      node_options.parameter_overrides().push_back(param);
+    }
+  }
+  ASSERT_TRUE(had_key) << "the package's yaml no longer names " << key;
+
+  std::shared_ptr<autoware::ndt_scan_matcher::NDTScanMatcher> node;
+  ASSERT_NO_THROW(
+      node = std::make_shared<autoware::ndt_scan_matcher::NDTScanMatcher>(
+          node_options));
+  EXPECT_DOUBLE_EQ(node->get_parameter(key).as_double(), 0.0);
+}
+
 int main(int argc, char **argv) {
   ::testing::InitGoogleTest(&argc, argv);
   rclcpp::init(argc, argv);

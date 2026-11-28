@@ -80,6 +80,10 @@ if(BUILD_TESTING)
     test/test_cases/stock_param_file_without_yaw_prior_threshold.cpp
     TIMEOUT "60"
   )
+  ament_auto_add_gtest(select_particle
+    test/test_cases/select_particle.cpp
+    TIMEOUT "60"
+  )
 endif()
 
 autoware_ament_auto_package(
