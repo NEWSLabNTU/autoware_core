@@ -76,6 +76,10 @@ if(BUILD_TESTING)
     test/test_cases/yaw_prior_for_initial_pose_estimation.cpp
     TIMEOUT "300"
   )
+  ament_auto_add_gtest(stock_param_file_without_yaw_prior_threshold
+    test/test_cases/stock_param_file_without_yaw_prior_threshold.cpp
+    TIMEOUT "60"
+  )
 endif()
 
 autoware_ament_auto_package(
