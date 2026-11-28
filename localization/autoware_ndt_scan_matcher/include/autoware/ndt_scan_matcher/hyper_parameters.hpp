@@ -131,8 +131,10 @@ public:
       node->declare_parameter<int64_t>("initial_pose_estimation.particles_num");
     initial_pose_estimation.n_startup_trials =
       node->declare_parameter<int64_t>("initial_pose_estimation.n_startup_trials");
-    initial_pose_estimation.yaw_prior_variance_threshold =
-      node->declare_parameter<double>("initial_pose_estimation.yaw_prior_variance_threshold");
+    // 0.0 when a param file predates the key (autoware_launch's stock one): the prior is off and
+    // the yaw is drawn over the circle, as upstream
+    initial_pose_estimation.yaw_prior_variance_threshold = node->declare_parameter<double>(
+      "initial_pose_estimation.yaw_prior_variance_threshold", 0.0);
 
     validation.initial_pose_timeout_sec =
       node->declare_parameter<double>("validation.initial_pose_timeout_sec");

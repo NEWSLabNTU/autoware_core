@@ -24,7 +24,7 @@
           "minimum": 0.0
         }
       },
-      "required": ["particles_num", "n_startup_trials", "yaw_prior_variance_threshold"],
+      "required": ["particles_num", "n_startup_trials"],
       "additionalProperties": false
     }
   }
