@@ -15,7 +15,11 @@
 #include <autoware/localization_util/util_func.hpp>
 #include <autoware/ndt_scan_matcher/particle.hpp>
 
+#include <cmath>
+#include <limits>
+#include <stdexcept>
 #include <string>
+#include <vector>
 namespace autoware::ndt_scan_matcher
 {
 
@@ -65,6 +69,42 @@ void push_debug_markers(
   marker.pose = particle.result_pose;
   marker.color = exchange_color_crc(static_cast<double>(i) / 100.0);
   marker_array.markers.push_back(marker);
+}
+
+size_t select_particle(
+  const std::vector<Particle> & particles, const double guess_x, const double guess_y,
+  const double tolerance)
+{
+  if (particles.empty()) {
+    throw std::invalid_argument("select_particle: no particles");
+  }
+  size_t best = 0;
+  for (size_t i = 1; i < particles.size(); ++i) {
+    if (particles[i].score > particles[best].score) {
+      best = i;
+    }
+  }
+  if (!(tolerance > 0.0)) {
+    return best;
+  }
+  const double floor = particles[best].score - tolerance;
+  if (!std::isfinite(floor)) {
+    return best;  // a NaN or infinite best score: upstream's pick
+  }
+  size_t pick = best;
+  double pick_distance = std::numeric_limits<double>::infinity();
+  for (size_t i = 0; i < particles.size(); ++i) {
+    if (particles[i].score < floor) {
+      continue;
+    }
+    const double distance = std::hypot(
+      particles[i].result_pose.position.x - guess_x, particles[i].result_pose.position.y - guess_y);
+    if (distance < pick_distance) {
+      pick = i;
+      pick_distance = distance;
+    }
+  }
+  return pick;
 }
 
 }  // namespace autoware::ndt_scan_matcher

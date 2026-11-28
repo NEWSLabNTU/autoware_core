@@ -57,6 +57,10 @@
       # from a normal around its yaw instead of uniformly over the circle. 0.0: always uniform.
       yaw_prior_variance_threshold: 0.0
 
+      # Among the particles whose NVTL is within this of the best, the align returns the one
+      # whose result is nearest the initial pose (xy) rather than the best. 0.0: the best.
+      nvtl_tie_break_tolerance: 0.0
+
 
     validation:
       # Tolerance of timestamp difference between initial_pose and sensor pointcloud. [sec]

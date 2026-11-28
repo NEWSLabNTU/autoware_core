@@ -22,6 +22,12 @@
           "description": "When the initial pose's yaw variance is below this [rad^2], the particles' yaw is drawn from a normal distribution around the initial pose's yaw, with its standard deviation, instead of uniformly over the circle. 0.0 keeps the uniform draw always.",
           "default": 0.0,
           "minimum": 0.0
+        },
+        "nvtl_tie_break_tolerance": {
+          "type": "number",
+          "description": "Among the particles whose nearest voxel transformation likelihood is within this of the best, the align returns the one whose result is nearest the initial pose in xy instead of the best. 0.0 returns the best, as upstream.",
+          "default": 0.0,
+          "minimum": 0.0
         }
       },
       "required": ["particles_num", "n_startup_trials"],

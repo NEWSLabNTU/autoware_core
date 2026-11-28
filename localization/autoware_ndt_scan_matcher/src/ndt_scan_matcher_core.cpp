@@ -1169,9 +1169,13 @@ std::tuple<geometry_msgs::msg::PoseWithCovarianceStamped, double> NDTScanMatcher
       initial_pose_with_cov.header.stamp, param_.frame.map_frame, sensor_points_in_map_ptr);
   }
 
-  auto best_particle_ptr = std::max_element(
-    std::begin(particle_array), std::end(particle_array),
-    [](const Particle & lhs, const Particle & rhs) { return lhs.score < rhs.score; });
+  // The best NVTL, or with nvtl_tie_break_tolerance > 0 the result nearest the initial pose
+  // among those within it of the best (scensim issue 195: NVTL is flat within about 0.4 m)
+  const auto best_particle_ptr =
+    particle_array.begin() + static_cast<std::ptrdiff_t>(select_particle(
+                               particle_array, initial_pose_with_cov.pose.pose.position.x,
+                               initial_pose_with_cov.pose.pose.position.y,
+                               param_.initial_pose_estimation.nvtl_tie_break_tolerance));
 
   geometry_msgs::msg::PoseWithCovarianceStamped result_pose_with_cov_msg;
   result_pose_with_cov_msg.header.stamp = initial_pose_with_cov.header.stamp;

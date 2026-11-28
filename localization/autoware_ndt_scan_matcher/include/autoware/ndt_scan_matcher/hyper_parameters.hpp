@@ -62,6 +62,7 @@ struct HyperParameters
     int64_t particles_num{};
     int64_t n_startup_trials{};
     double yaw_prior_variance_threshold{};
+    double nvtl_tie_break_tolerance{};
   } initial_pose_estimation{};
 
   struct Validation
@@ -133,8 +134,11 @@ public:
       node->declare_parameter<int64_t>("initial_pose_estimation.n_startup_trials");
     // 0.0 when a param file predates the key (autoware_launch's stock one): the prior is off and
     // the yaw is drawn over the circle, as upstream
-    initial_pose_estimation.yaw_prior_variance_threshold = node->declare_parameter<double>(
-      "initial_pose_estimation.yaw_prior_variance_threshold", 0.0);
+    initial_pose_estimation.yaw_prior_variance_threshold =
+      node->declare_parameter<double>("initial_pose_estimation.yaw_prior_variance_threshold", 0.0);
+    // 0.0 when a param file predates the key: the best NVTL wins, as upstream
+    initial_pose_estimation.nvtl_tie_break_tolerance =
+      node->declare_parameter<double>("initial_pose_estimation.nvtl_tie_break_tolerance", 0.0);
 
     validation.initial_pose_timeout_sec =
       node->declare_parameter<double>("validation.initial_pose_timeout_sec");
