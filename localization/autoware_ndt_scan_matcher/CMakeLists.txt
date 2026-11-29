@@ -84,6 +84,10 @@ if(BUILD_TESTING)
     test/test_cases/select_particle.cpp
     TIMEOUT "60"
   )
+  ament_auto_add_gtest(guess_particle_for_initial_pose_estimation
+    test/test_cases/guess_particle_for_initial_pose_estimation.cpp
+    TIMEOUT "300"
+  )
 endif()
 
 autoware_ament_auto_package(
