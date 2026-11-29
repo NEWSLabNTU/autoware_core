@@ -1169,6 +1169,24 @@ std::tuple<geometry_msgs::msg::PoseWithCovarianceStamped, double> NDTScanMatcher
       initial_pose_with_cov.header.stamp, param_.frame.map_frame, sensor_points_in_map_ptr);
   }
 
+  // With nvtl_tie_break_tolerance > 0, one more particle started exactly at the initial pose
+  // (scensim issue 195): on a flat NVTL top the sampled particles need not include a result
+  // near the guess, and this one is; it competes on NVTL like the rest. Not given to the TPE.
+  if (param_.initial_pose_estimation.nvtl_tie_break_tolerance > 0.0) {
+    const geometry_msgs::msg::Pose & guess_pose = initial_pose_with_cov.pose.pose;
+    ndt_ptr_->align(*output_cloud, pose_to_matrix4f(guess_pose));
+    const pclomp::NdtResult ndt_result = ndt_ptr_->getResult();
+    Particle particle(
+      guess_pose, matrix4f_to_pose(ndt_result.pose),
+      ndt_result.nearest_voxel_transformation_likelihood, ndt_result.iteration_num);
+    particle_array.push_back(particle);
+    push_debug_markers(
+      marker_array, get_clock()->now(), param_.frame.map_frame, particle,
+      static_cast<size_t>(param_.initial_pose_estimation.particles_num));
+    ndt_monte_carlo_initial_pose_marker_pub_->publish(marker_array);
+    marker_array.markers.clear();
+  }
+
   // The best NVTL, or with nvtl_tie_break_tolerance > 0 the result nearest the initial pose
   // among those within it of the best (scensim issue 195: NVTL is flat within about 0.4 m)
   const auto best_particle_ptr =
